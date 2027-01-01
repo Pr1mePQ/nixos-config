@@ -231,5 +231,5 @@ systemd.user.services.config-push = {
 systemd.user.timers.config-push = {
   wantedBy = [ "timers.target" ];
   timerConfig = { OnBootSec = "5min"; OnUnitActiveSec = "1h"; };
-}; 
+};
 }
