@@ -142,7 +142,7 @@ services.displayManager.sddm = {
   extraPackages = with pkgs.kdePackages; [ qtsvg qtmultimedia qt5compat ];
 };
 
-environment.systemPackages = with pkgs; [ pkgs.ventoy-full-gtk  (runCommand "serpantinum-sddm-theme" {} ''
+environment.systemPackages = with pkgs; [ pkgs.hyprpolkitagent  pkgs.ventoy-full-gtk pkgs.wl-clipboard  (runCommand "serpantinum-sddm-theme" {} ''
   mkdir -p $out/share/sddm/themes
   cp -r ${fetchFromGitHub {
     owner = "ilyamiro";
@@ -161,7 +161,15 @@ environment.systemPackages = with pkgs; [ pkgs.ventoy-full-gtk  (runCommand "ser
     -e 's/#F3EBFC/#F2F2F2/g; s/#1E1233/#181818/g' \
     -e 's/0.125, 0.082, 0.2,/0.11, 0.11, 0.11,/; s/0.953, 0.922, 0.988,/0.95, 0.95, 0.95,/' \
     $out/share/sddm/themes/material-you/Main.qml
-'') kitty git firefox fastfetch bibata-cursors gh vlc wine cava btop playerctl pkgs.brightnessctl (pkgs.makeDesktopItem {
+'')
+pkgs.xorg.xhost
+(pkgs.writeShellScriptBin "ventoy-root" "exec env DISPLAY=:0 GTK_THEME=Adwaita:dark /run/current-system/sw/bin/ventoy-gui")
+(pkgs.writeShellScriptBin "ventoy-dark" "xhost +SI:localuser:root; pkexec $(readlink -f /run/current-system/sw/bin/ventoy-root); xhost -SI:localuser:root")
+(pkgs.lib.hiPrio (pkgs.makeDesktopItem { name = "Ventoy"; desktopName = "Ventoy"; exec = "ventoy-dark"; }))
+ (pkgs.writeShellScriptBin "gparted-root" "exec env DISPLAY=:0 GTK_THEME=Adwaita:dark /run/current-system/sw/bin/gparted")
+(pkgs.writeShellScriptBin "gparted-dark" "xhost +SI:localuser:root; pkexec $(readlink -f /run/current-system/sw/bin/gparted-root); xhost -SI:localuser:root")
+(pkgs.lib.hiPrio (pkgs.makeDesktopItem { name = "gparted"; desktopName = "GParted"; exec = "gparted-dark"; }))
+ kitty git firefox fastfetch bibata-cursors gh vlc wine cava btop playerctl pkgs.brightnessctl (pkgs.makeDesktopItem {
     name = "nixos-rebuild-switch";
     icon = "nix-snowflake";
     desktopName = "Rebuild NixOS";
@@ -180,6 +188,7 @@ environment.systemPackages = with pkgs; [ pkgs.ventoy-full-gtk  (runCommand "ser
     })
   ];
   vimrcConfig.customRC = ''
+silent! source ~/.vimrc
     source $VIMRUNTIME/defaults.vim
     set guioptions+=d background=dark
 colorscheme habamax
@@ -210,7 +219,7 @@ security.pam.services.serpantinum.fprintAuth = true;
 powerManagement.resumeCommands = "systemctl restart python3-validity open-fprintd";
 boot.loader.systemd-boot.configurationLimit = 5;
 nixpkgs.config.permittedInsecurePackages = [ "ventoy-gtk3-1.1.18" ];
-security.polkit.enable = true;
+security.polkit.enable = true; security.polkit.enablePkexecWrapper = true;
 security.sudo.extraRules = [{ users = [ "julian" ]; commands = [{ command = "/run/current-system/sw/bin/nixos-rebuild switch"; options = [ "NOPASSWD" ]; }]; }
 ];
 services.actkbd = {
@@ -235,4 +244,20 @@ systemd.user.timers.config-push = {
   wantedBy = [ "timers.target" ];
   timerConfig = { OnBootSec = "5min"; OnUnitActiveSec = "1h"; };
 };
+environment.etc."gtk-3.0/settings.ini".text = ''
+  [Settings]
+  gtk-application-prefer-dark-theme=1
+'';
+
+security.polkit.extraConfig = ''
+  polkit.addRule(function(action, subject) {
+    var program = action.lookup("program") || "";
+    var gparted = action.id == "org.gnome.gparted";
+    var ventoy = action.id == "org.freedesktop.policykit.exec" &&
+      program.indexOf("/nix/store/") == 0 && (program.indexOf("ventoy") != -1 || program.indexOf("gparted-root") != -1);
+    if ((gparted || ventoy) && subject.local && subject.active && subject.isInGroup("wheel")) {
+      return polkit.Result.YES;
+    }
+  });
+'';
 }
