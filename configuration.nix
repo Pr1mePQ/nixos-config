@@ -163,9 +163,10 @@ environment.systemPackages = with pkgs; [ (runCommand "serpantinum-sddm-theme" {
     $out/share/sddm/themes/material-you/Main.qml
 '') kitty git firefox fastfetch bibata-cursors gh vlc wine cava btop playerctl pkgs.brightnessctl (pkgs.makeDesktopItem {
     name = "nixos-rebuild-switch";
+    icon = "nix-snowflake";
     desktopName = "Rebuild NixOS";
     exec = "kitty --hold sudo nixos-rebuild switch";
-  }) loupe papirus-icon-theme adwaita-icon-theme cmatrix peaclock resources (vim-full.customize {
+  }) loupe papirus-icon-theme adwaita-icon-theme kdePackages.ark cmatrix peaclock resources (vim-full.customize {
     vimrcConfig.packages.ai.start = [
     (vimUtils.buildVimPlugin {
       pname = "vim-ai";
