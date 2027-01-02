@@ -142,7 +142,7 @@ services.displayManager.sddm = {
   extraPackages = with pkgs.kdePackages; [ qtsvg qtmultimedia qt5compat ];
 };
 
-environment.systemPackages = with pkgs; [ (runCommand "serpantinum-sddm-theme" {} ''
+environment.systemPackages = with pkgs; [ pkgs.ventoy-full-gtk  (runCommand "serpantinum-sddm-theme" {} ''
   mkdir -p $out/share/sddm/themes
   cp -r ${fetchFromGitHub {
     owner = "ilyamiro";
@@ -166,7 +166,7 @@ environment.systemPackages = with pkgs; [ (runCommand "serpantinum-sddm-theme" {
     icon = "nix-snowflake";
     desktopName = "Rebuild NixOS";
     exec = "kitty --hold sudo nixos-rebuild switch";
-  }) loupe papirus-icon-theme adwaita-icon-theme kdePackages.ark cmatrix peaclock resources (vim-full.customize {
+  }) loupe papirus-icon-theme pkgs.gparted-full adwaita-icon-theme kdePackages.ark cmatrix peaclock resources (vim-full.customize {
     vimrcConfig.packages.ai.start = [
     (vimUtils.buildVimPlugin {
       pname = "vim-ai";
@@ -209,6 +209,8 @@ environment.sessionVariables.SUDO_EDITOR = "vim";
 security.pam.services.serpantinum.fprintAuth = true;
 powerManagement.resumeCommands = "systemctl restart python3-validity open-fprintd";
 boot.loader.systemd-boot.configurationLimit = 5;
+nixpkgs.config.permittedInsecurePackages = [ "ventoy-gtk3-1.1.18" ];
+security.polkit.enable = true;
 security.sudo.extraRules = [{ users = [ "julian" ]; commands = [{ command = "/run/current-system/sw/bin/nixos-rebuild switch"; options = [ "NOPASSWD" ]; }]; }
 ];
 services.actkbd = {
